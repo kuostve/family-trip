@@ -705,5 +705,9 @@ load().then(()=>{render();window.__app={get T(){return T},ui,render}}).catch(e=>
 
 document.addEventListener('toggle',e=>{if(e.target.id==='routepanel')ui.ropen=e.target.open},true);
 </script>
+<!-- tgw:start 隨身導遊外掛（apps/travel-ai-guide/scripts/sync-pages.mjs 插入，原頁其餘內容一字未動） -->
+<link rel="stylesheet" href="./widget/guide-widget.css">
+<script type="module" src="./widget/guide-widget.js" data-trip="./trips/nanyang.json" data-api="https://travel-ai-guide.kuostve.workers.dev"></script>
+<!-- tgw:end -->
 </body>
 </html>

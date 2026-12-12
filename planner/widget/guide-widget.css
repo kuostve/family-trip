@@ -1,0 +1,312 @@
+/* 隨身導遊外掛樣式：全部收在 .tgw-root 底下、class 一律 tgw- 前綴，不碰原網頁任何樣式。
+   換站配色：在原頁 :root 覆寫 --tgw-* 變數即可（字型預設沿用原頁的 --font）。 */
+.tgw-root {
+  --tgw-ink: #3E3A39;
+  --tgw-paper: #FFFCF6;
+  --tgw-card: #fff;
+  --tgw-accent: #F6D27A;
+  --tgw-green: #B9DAA5;
+  --tgw-blue: #A8D3E6;
+  --tgw-peach: #F2A497;
+  --tgw-muted: #6b625d;
+  --tgw-line: #d8ccba;
+  --tgw-warn: #A33C32;
+  --tgw-r: 18px;
+  --tgw-font: var(--font, "Huninn", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif);
+  --tgw-gap: 16px;
+  --tgw-lift: 0px;
+  --tgw-safe-b: env(safe-area-inset-bottom, 0px);
+  --tgw-safe-r: env(safe-area-inset-right, 0px);
+  position: static;
+  font-family: var(--tgw-font);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--tgw-ink);
+  -webkit-text-size-adjust: 100%;
+}
+.tgw-root *,
+.tgw-root *::before,
+.tgw-root *::after { box-sizing: border-box; }
+.tgw-root [hidden] { display: none !important; }
+.tgw-root button,
+.tgw-root input {
+  font: inherit;
+  color: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  margin: 0;
+}
+.tgw-root button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.tgw-root :focus-visible { outline: 3px solid #4678C5; outline-offset: 2px; }
+
+/* ── 右下角機器人 ───────────────────────── */
+.tgw-fab {
+  position: fixed;
+  right: calc(var(--tgw-gap) + var(--tgw-safe-r));
+  bottom: calc(var(--tgw-gap) + var(--tgw-safe-b) + var(--tgw-lift));
+  z-index: 9000;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--tgw-ink);
+  border-radius: 50%;
+  background: var(--tgw-accent);
+  color: var(--tgw-ink);
+  box-shadow: 0 4px 0 var(--tgw-ink);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+  animation: tgw-pop 420ms cubic-bezier(.3, 1.6, .5, 1) backwards;
+}
+.tgw-fab:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--tgw-ink); }
+.tgw-fab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--tgw-ink); }
+.tgw-open .tgw-fab { background: var(--tgw-green); }
+.tgw-robot { width: 40px; height: 40px; display: block; overflow: visible; }
+.tgw-eyes { transform-origin: 24px 23px; animation: tgw-blink 5s infinite; }
+.tgw-dodged:not(.tgw-open) .tgw-fab,
+.tgw-dodged .tgw-bubble { visibility: hidden; }
+
+/* ── 氣泡提示 ───────────────────────────── */
+.tgw-bubble {
+  position: fixed;
+  right: calc(var(--tgw-gap) + var(--tgw-safe-r));
+  bottom: calc(var(--tgw-gap) + var(--tgw-safe-b) + var(--tgw-lift) + 72px);
+  z-index: 9000;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: min(260px, calc(100vw - 2 * var(--tgw-gap)));
+  padding: 8px 6px 8px 12px;
+  border: 3px solid var(--tgw-ink);
+  border-radius: 16px 16px 4px 16px;
+  background: var(--tgw-card);
+  box-shadow: 0 3px 0 rgba(62, 58, 57, .18);
+  animation: tgw-rise 360ms 500ms ease-out both;
+}
+.tgw-bubble-txt {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.tgw-bubble-x {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -4px -2px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--tgw-muted);
+}
+.tgw-bubble-x:hover { background: var(--tgw-paper); color: var(--tgw-ink); }
+
+/* ── 導遊視窗 ───────────────────────────── */
+.tgw-panel {
+  position: fixed;
+  right: calc(var(--tgw-gap) + var(--tgw-safe-r));
+  bottom: calc(var(--tgw-gap) + var(--tgw-safe-b) + var(--tgw-lift) + 76px);
+  z-index: 9001;
+  width: 380px;
+  max-height: min(640px, calc(100vh - 120px - var(--tgw-lift)));
+  max-height: min(640px, calc(100dvh - 120px - var(--tgw-lift)));
+  display: flex;
+  flex-direction: column;
+  border: 3px solid var(--tgw-ink);
+  border-radius: var(--tgw-r);
+  background: var(--tgw-paper);
+  box-shadow: 0 6px 0 rgba(62, 58, 57, .2);
+  overflow: hidden;
+  animation: tgw-rise 220ms ease-out both;
+}
+.tgw-hd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 12px;
+  background: var(--tgw-accent);
+  border-bottom: 3px solid var(--tgw-ink);
+}
+.tgw-hd-ico {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 50%;
+  background: var(--tgw-card);
+}
+.tgw-hd-ico .tgw-robot { width: 30px; height: 30px; }
+.tgw-hd-txt { flex: 1; min-width: 0; }
+.tgw-h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; }
+.tgw-sub { margin: 0; font-size: 12.5px; color: var(--tgw-ink); opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tgw-x {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 50%;
+  background: var(--tgw-card);
+  font-size: 22px;
+  line-height: 1;
+}
+.tgw-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 12px 10px;
+}
+
+/* ── 目前靠近＋聽導遊介紹 ──────────────── */
+.tgw-near { display: flex; align-items: center; gap: 8px; }
+.tgw-near-txt { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.tgw-relocate {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 50%;
+  background: var(--tgw-card);
+  font-size: 18px;
+  line-height: 1;
+}
+.tgw-note { margin: 4px 2px 0; font-size: 12.5px; line-height: 1.45; color: var(--tgw-muted); overflow-wrap: anywhere; }
+.tgw-note:empty { display: none; }
+.tgw-warn { color: var(--tgw-warn); }
+.tgw-intro {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  margin: 12px 0 0;
+  padding: 10px 16px;
+  border: 3px solid var(--tgw-ink);
+  border-radius: 999px;
+  background: var(--tgw-green);
+  box-shadow: 0 4px 0 var(--tgw-ink);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.tgw-intro:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--tgw-ink); }
+.tgw-intro:disabled { opacity: .5; cursor: default; }
+.tgw-intro.tgw-on { background: var(--tgw-peach); }
+
+/* ── 對話 ───────────────────────────── */
+.tgw-log { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 0; padding: 2px; }
+.tgw-hint { margin: 0; font-size: 13px; line-height: 1.55; color: var(--tgw-muted); }
+.tgw-msg { max-width: 88%; padding: 8px 10px; border: 2px solid var(--tgw-ink); border-radius: 14px; background: var(--tgw-card); }
+.tgw-msg-me { align-self: flex-end; background: var(--tgw-blue); border-radius: 14px 14px 4px 14px; }
+.tgw-msg-bot { align-self: flex-start; border-radius: 14px 14px 14px 4px; }
+.tgw-msg-err { border-style: dashed; color: var(--tgw-warn); }
+.tgw-wait { opacity: .7; }
+.tgw-msg-txt { margin: 0; font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tgw-msg-title { margin: 0 0 2px; font-size: 13px; font-weight: 700; color: var(--tgw-muted); overflow-wrap: anywhere; }
+/* 導遊回答結尾的小播放鈕：點一下播／重聽，播放中變停止，準備中轉圈且不能再按 */
+.tgw-play {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 0 0 6px;
+  padding: 0;
+  vertical-align: -6px;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 50%;
+  background: var(--tgw-green);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tgw-play.tgw-on { background: var(--tgw-peach); }
+.tgw-play:disabled { cursor: progress; background: var(--tgw-paper); }
+.tgw-spin {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--tgw-line);
+  border-top-color: var(--tgw-ink);
+  border-radius: 50%;
+  animation: tgw-rot 800ms linear infinite;
+}
+
+/* 問答輸入列（固定在視窗底部） */
+.tgw-ask {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 2px solid var(--tgw-ink);
+  background: var(--tgw-paper);
+}
+.tgw-mic {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 50%;
+  background: var(--tgw-card);
+  font-size: 20px;
+  line-height: 1;
+}
+.tgw-mic.tgw-on { background: var(--tgw-peach); }
+.tgw-in {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 999px;
+  background: var(--tgw-card);
+  font-size: 16px; /* 16px 以上 iOS 不會自動放大 */
+}
+.tgw-send {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 999px;
+  background: var(--tgw-accent);
+  font-weight: 700;
+}
+.tgw-send:disabled,
+.tgw-mic:disabled { opacity: .5; cursor: progress; }
+
+/* ── 手機：視窗改成底部抽屜，機器人收起來 ─────── */
+@media (max-width: 560px) {
+  .tgw-root { --tgw-gap: 12px; }
+  .tgw-panel {
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + var(--tgw-safe-b));
+    width: auto;
+    max-height: calc(100vh - 56px);
+    max-height: calc(100dvh - 56px);
+    border-radius: var(--tgw-r) var(--tgw-r) 14px 14px;
+  }
+  .tgw-open .tgw-fab { display: none; }
+}
+
+@keyframes tgw-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes tgw-rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tgw-rot { to { transform: rotate(360deg); } }
+@keyframes tgw-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .tgw-fab, .tgw-bubble, .tgw-panel, .tgw-eyes, .tgw-intro { animation: none; transition: none; }
+}
