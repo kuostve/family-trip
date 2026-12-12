@@ -1,8 +1,15 @@
-// 真人導遊語音：打 POST /api/tts（預設 Google Gemini TTS，固定 Kore 聲線），回傳音訊播放。
+// 真人導遊語音：打 POST /api/tts（預設 Google Gemini TTS，聲線 Kore／Aoede／Charon 可選、預設 Kore），回傳音訊播放。
 // 不用瀏覽器 speechSynthesis（聲音太機械）。全程共用同一個 <audio>：使用者點擊當下先 unlockAudio()，
 // 之後等 AI 回覆幾秒再播也不會被 iOS／Chrome 的自動播放限制擋掉。
 // 同一段文字的音訊只合成一次：createSpeechCache 把 Blob URL 留在記憶體，重聽直接秒播、不再打 /api/tts。
 export const VOICE = "Kore";
+// 下拉選單的選項（值要跟 Worker 的 VOICES 白名單一致）
+export const VOICES = [
+  { id: "Kore", label: "Kore（親切女）" },
+  { id: "Aoede", label: "Aoede（溫柔女）" },
+  { id: "Charon", label: "Charon（沉穩男）" },
+];
+export const pickVoice = (v) => (VOICES.some((x) => x.id === v) ? v : VOICE);
 
 let player = null;
 let endCb = null;
@@ -53,11 +60,11 @@ export function stopSpeaking() {
   if (player) player.pause();
 }
 
-export async function fetchSpeech(text, { base = "" } = {}) {
+export async function fetchSpeech(text, { base = "", voice = VOICE } = {}) {
   const r = await fetch(`${base}/api/tts`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: String(text).slice(0, 2000), voice: VOICE }),
+    body: JSON.stringify({ text: String(text).slice(0, 2000), voice: pickVoice(voice) }),
   });
   if (!r.ok) {
     const d = await r.json().catch(() => ({}));

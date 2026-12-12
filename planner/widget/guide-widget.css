@@ -29,7 +29,8 @@
 .tgw-root *::after { box-sizing: border-box; }
 .tgw-root [hidden] { display: none !important; }
 .tgw-root button,
-.tgw-root input {
+.tgw-root input,
+.tgw-root select {
   font: inherit;
   color: inherit;
   letter-spacing: normal;
@@ -130,8 +131,9 @@
 .tgw-hd {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   padding: 10px 10px 10px 12px;
   background: var(--tgw-accent);
   border-bottom: 3px solid var(--tgw-ink);
@@ -160,6 +162,60 @@
   background: var(--tgw-card);
   font-size: 22px;
   line-height: 1;
+}
+/* 頂部小設定列：自動語音開關＋聲線下拉 */
+.tgw-opts { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.tgw-auto {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tgw-auto-in { position: absolute; left: 0; top: 50%; width: 36px; height: 20px; margin: -10px 0 0; opacity: 0; cursor: pointer; }
+.tgw-auto-sw {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 999px;
+  background: var(--tgw-card);
+  transition: background 140ms ease;
+}
+.tgw-auto-sw::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tgw-ink);
+  transition: transform 140ms ease;
+}
+.tgw-auto-in:checked + .tgw-auto-sw { background: var(--tgw-green); }
+.tgw-auto-in:checked + .tgw-auto-sw::after { transform: translateX(16px); }
+.tgw-auto-in:focus-visible + .tgw-auto-sw { outline: 3px solid #4678C5; outline-offset: 2px; }
+.tgw-voice {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
+  min-height: 32px;
+  padding: 2px 28px 2px 12px;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 999px;
+  background: var(--tgw-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%233E3A39' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center;
+  font-size: 16px; /* 16px 以上 iOS 點開不會自動放大 */
+  line-height: 1.2;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
 }
 .tgw-body {
   flex: 1;
@@ -308,5 +364,5 @@
 @keyframes tgw-rot { to { transform: rotate(360deg); } }
 @keyframes tgw-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
 @media (prefers-reduced-motion: reduce) {
-  .tgw-fab, .tgw-bubble, .tgw-panel, .tgw-eyes, .tgw-intro { animation: none; transition: none; }
+  .tgw-fab, .tgw-bubble, .tgw-panel, .tgw-eyes, .tgw-intro, .tgw-auto-sw, .tgw-auto-sw::after { animation: none; transition: none; }
 }

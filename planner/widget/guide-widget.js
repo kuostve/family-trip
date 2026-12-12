@@ -6,12 +6,14 @@
 // data-trip 可以是 JSON 網址（相對本頁），或 "#某id" 讀頁內 <script type="application/json" id="某id">（加密頁用，行程不外露）
 // 所有 DOM 與 class 都在 .tgw-root 底下、前綴 tgw-，localStorage 也只用 tgw- 開頭的鍵
 // 純對話式語音導遊：旅程 JSON 的景點只在幕後拿來比對 GPS、當 AI 的知識庫，不把清單或稿子印在畫面上
+// 頂部兩個小設定（都存 localStorage）：「自動語音」開關（tgw-autospeak，預設開；關掉時點開只定位、回答不自動唸，要聽再按 🔊）、
+// 聲線下拉（tgw-voice：Kore／Aoede／Charon，預設 Kore）
 import { sortByDistance } from "../js/geo.js";
 import { validateTrip } from "../js/schema.js";
-import { buildGuidePrompt, buildIntroPrompt } from "../js/prompt.js";
+import { buildGuidePrompt, buildIntroPrompt, searchPois, stripOpener } from "../js/prompt.js";
 import { nearestPoi, nearLabel, poiScript } from "../js/guide.js";
 import { todayInTz, currentDay, currentParty, stayForDay } from "../js/trip.js";
-import { VOICE, unlockAudio, stopSpeaking, fetchSpeech, createSpeechCache, playUrl } from "../js/tts.js";
+import { VOICES, pickVoice, unlockAudio, stopSpeaking, fetchSpeech, createSpeechCache, playUrl } from "../js/tts.js";
 import { listenOnce } from "../js/speech-input.js";
 import { resolveApiBase } from "../js/api-base.js";
 
@@ -47,9 +49,15 @@ const S = {
   playing: null, loading: null, // 正在播／準備中的訊息 id（"intro" 代表頂部大按鈕）
   sending: false,               // 問題送出、等 AI 回答中（這段時間不再接受新的送出）
   intros: new Map(),            // poi.id → 已生成的介紹稿（重聽不再打 AI）
+  auto: localStorage.getItem("tgw-autospeak") !== "0", // 自動語音：點開自動介紹、回答自動唸
+  voice: pickVoice(localStorage.getItem("tgw-voice")),
 };
-// 同一段文字的語音只合成一次，重聽從記憶體秒播
-const speech = createSpeechCache((text) => fetchSpeech(text, { base: cfg.worker }));
+// 同一段文字＋同一個聲線的語音只合成一次，重聽從記憶體秒播（快取鍵 "聲線|文字"）
+const speechKey = (text, voice = S.voice) => `${voice}|${text}`;
+const speech = createSpeechCache((key) => {
+  const i = key.indexOf("|");
+  return fetchSpeech(key.slice(i + 1), { base: cfg.worker, voice: key.slice(0, i) });
+});
 
 /* ── 骨架 ─────────────────────────────── */
 const root = document.createElement("div");
@@ -66,6 +74,10 @@ root.innerHTML = `
       <span class="tgw-hd-ico">${ROBOT}</span>
       <div class="tgw-hd-txt"><h2 class="tgw-h2">隨身導遊</h2><p class="tgw-sub"></p></div>
       <button type="button" class="tgw-x" aria-label="關閉導遊">×</button>
+      <div class="tgw-opts">
+        <label class="tgw-auto"><input type="checkbox" class="tgw-auto-in" role="switch"><span class="tgw-auto-sw" aria-hidden="true"></span>自動語音</label>
+        <select class="tgw-voice" aria-label="導遊聲線">${VOICES.map((v) => `<option value="${v.id}">${v.label}</option>`).join("")}</select>
+      </div>
     </header>
     <div class="tgw-body">
       <div class="tgw-near">
@@ -131,10 +143,21 @@ function locate() {
   ));
 }
 
-function promptCtx() {
+function nowInTz(tz) {
+  let time;
+  try { time = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()); }
+  catch { time = new Date().toTimeString().slice(0, 5); }
+  return { date: todayInTz(tz), time };
+}
+
+// q 有給（使用者提問）時，除了最近 5 筆，再依問題關鍵字從全部景點撈最相關的幾筆一起給 AI
+function promptCtx(q) {
+  const nearby = S.sorted.slice(0, 5);
+  const related = q ? searchPois(S.sorted, q, { exclude: nearby.map((p) => p.id) }) : [];
+  const used = new Set([...nearby, ...related].map((p) => p.id));
   return {
-    trip: S.data.trip, day: S.day, party: S.party, gps: S.located ? S.gps : null, stay: S.stay,
-    nearby: S.sorted.slice(0, 8), others: S.sorted.slice(8),
+    trip: S.data.trip, day: S.day, party: S.party, gps: S.located ? S.gps : null, stay: S.stay, now: nowInTz(S.data.trip.tz),
+    nearby, related, others: S.sorted.filter((p) => !used.has(p.id)),
     history: loadChat().filter((m) => m.text && !m.wait).slice(-6).map(({ role, text }) => ({ role, text: text.slice(0, 200) })),
   };
 }
@@ -149,7 +172,7 @@ async function askAI(prompt) {
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.reply) throw new Error(d.error || `導遊連線出問題（${r.status}）`);
   root.dataset.chatModel = d.model || "";
-  return d.reply;
+  return stripOpener(d.reply);
 }
 
 // 播一段語音：id 是按鈕狀態用的鍵（訊息 id，或頂部大按鈕的 "intro"）；同一個再按一次＝停止，準備中連點不理。
@@ -158,14 +181,15 @@ function say(id, text) {
   if (S.loading === id) return;
   if (S.playing === id) return stop();
   stop();
-  const hit = speech.get(text);
-  if (hit) return play(id, hit);
+  const voice = S.voice, key = speechKey(text, voice);
+  const hit = speech.get(key);
+  if (hit) return play(id, hit, voice);
   S.loading = id;
   sync();
-  speech.load(text).then((a) => {
+  speech.load(key).then((a) => {
     if (S.loading !== id) return; // 等待中被按停止或換別則（音訊照樣留在快取）
     S.loading = null;
-    play(id, a);
+    play(id, a, voice);
   }, (e) => {
     if (S.loading !== id) return;
     S.loading = null;
@@ -174,10 +198,10 @@ function say(id, text) {
   });
 }
 
-function play(id, a) {
+function play(id, a, voice) {
   S.playing = id;
   root.dataset.ttsModel = a.model;
-  root.dataset.ttsVoice = VOICE;
+  root.dataset.ttsVoice = voice;
   sync();
   playUrl(a.url, { onEnd: () => { if (S.playing === id) { S.playing = null; sync(); } } }).then((ok) => {
     if (ok || S.playing !== id) return;
@@ -264,6 +288,8 @@ function sync() {
   $(".tgw-send").disabled = $(".tgw-mic").disabled = S.sending;
   root.dataset.speaking = S.playing || "";
   root.dataset.sending = S.sending ? "1" : "";
+  root.dataset.autospeak = S.auto ? "1" : "0";
+  root.dataset.voice = S.voice;
 }
 
 async function ask(q) {
@@ -272,7 +298,7 @@ async function ask(q) {
   stop();
   note();
   pushMsg({ id: `q-${Date.now()}`, role: "user", text: q });
-  const ctx = promptCtx();
+  const ctx = promptCtx(q);
   ctx.history = ctx.history.slice(0, -1); // 剛 push 的問題本身不重複放進「剛剛的對話」
   renderChat();
   let reply, err = false;
@@ -281,7 +307,7 @@ async function ask(q) {
   S.sending = false;
   const id = `a-${Date.now()}`;
   pushMsg({ id, role: "bot", text: reply, err });
-  if (!err) say(id, reply);
+  if (!err && S.auto) say(id, reply); // 自動語音關掉時只顯示文字，要聽再按結尾 🔊
   return true;
 }
 
@@ -320,7 +346,7 @@ function showBubble() {
 
 let autoIntroFor = sessionStorage.getItem("tgw-auto-intro") || "";
 async function openPanel() {
-  unlockAudio(); // 點機器人當下先解鎖音訊，定位完自動開講才不會被擋
+  if (S.auto) unlockAudio(); // 點機器人當下先解鎖音訊，定位完自動開講才不會被擋
   panel.hidden = false;
   root.classList.add("tgw-open");
   fab.setAttribute("aria-expanded", "true");
@@ -331,8 +357,8 @@ async function openPanel() {
   renderChat();
   sync();
   if (!S.locating) await locate();
-  // 每個景點每次瀏覽只自動開講一次，之後要聽再按大按鈕
-  if (!panel.hidden && S.nearest && autoIntroFor !== S.nearest.id && !S.playing && !S.loading) {
+  // 每個景點每次瀏覽只自動開講一次，之後要聽再按大按鈕；自動語音關掉時只定位、不開講
+  if (S.auto && !panel.hidden && S.nearest && autoIntroFor !== S.nearest.id && !S.playing && !S.loading) {
     autoIntroFor = S.nearest.id;
     sessionStorage.setItem("tgw-auto-intro", autoIntroFor);
     intro();
@@ -365,8 +391,22 @@ panel.addEventListener("click", (e) => {
   if (!p || p.disabled) return;
   const m = loadChat().find((x) => x.id === p.dataset.play);
   if (!m) return;
-  if (!speech.has(m.text)) unlockAudio(); // 沒快取要等網路：先解鎖；有快取 say() 會在這次點擊裡直接開播
+  if (!speech.has(speechKey(m.text))) unlockAudio(); // 沒快取要等網路：先解鎖；有快取 say() 會在這次點擊裡直接開播
   say(m.id, m.text);
+});
+const autoIn = $(".tgw-auto-in"), voiceSel = $(".tgw-voice");
+autoIn.checked = S.auto;
+voiceSel.value = S.voice;
+autoIn.addEventListener("change", () => {
+  S.auto = autoIn.checked;
+  localStorage.setItem("tgw-autospeak", S.auto ? "1" : "0");
+  if (!S.auto) stop();
+  sync();
+});
+voiceSel.addEventListener("change", () => {
+  S.voice = pickVoice(voiceSel.value);
+  localStorage.setItem("tgw-voice", S.voice);
+  stop(); // 下一次播放改用新聲線
 });
 if (SR) {
   $(".tgw-mic").hidden = false;
