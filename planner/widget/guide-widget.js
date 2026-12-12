@@ -2,7 +2,9 @@
 //   <link rel="stylesheet" href="./widget/guide-widget.css">
 //   <script type="module" src="./widget/guide-widget.js" data-trip="./trips/<旅程>.json"></script>
 // 可選屬性：data-api="https://…workers.dev"（AI 與語音後端，舊名 data-worker 也認；沒設時本機／trycloudflare 打同網站 /api/*，
-//   kuostve.github.io 自動打正式 Worker，規則見 js/api-base.js）、data-sw="./sw.js"（註冊離線快取）
+//   kuostve.github.io 自動打正式 Worker，規則見 js/api-base.js）、data-sw="./sw.js"（註冊離線快取）、
+//   data-audio="./audio/"（預錄導覽音檔資料夾，預設就是 ./audio/；設成空字串關掉預錄、一律即時合成）
+// 景點介紹先找預錄檔 audio/<旅程 id>/<景點 id>.m4a：有就直接秒播（不打 /api/chat、/api/tts），沒有（404）或播不出來才退回即時合成
 // data-trip 可以是 JSON 網址（相對本頁），或 "#某id" 讀頁內 <script type="application/json" id="某id">（加密頁用，行程不外露）
 // 所有 DOM 與 class 都在 .tgw-root 底下、前綴 tgw-，localStorage 也只用 tgw- 開頭的鍵
 // 純對話式語音導遊：旅程 JSON 的景點只在幕後拿來比對 GPS、當 AI 的知識庫，不把清單或稿子印在畫面上
@@ -13,12 +15,13 @@ import { validateTrip } from "../js/schema.js";
 import { buildGuidePrompt, buildIntroPrompt, searchPois, stripOpener } from "../js/prompt.js";
 import { nearestPoi, nearLabel, poiScript } from "../js/guide.js";
 import { todayInTz, currentDay, currentParty, stayForDay } from "../js/trip.js";
-import { VOICES, pickVoice, unlockAudio, stopSpeaking, fetchSpeech, createSpeechCache, playUrl } from "../js/tts.js";
+import { VOICES, pickVoice, unlockAudio, stopSpeaking, fetchSpeech, createSpeechCache, playUrl, RECORDED_VOICE, createRecordedAudio } from "../js/tts.js";
 import { listenOnce } from "../js/speech-input.js";
 import { resolveApiBase } from "../js/api-base.js";
 
 const me = document.querySelector('script[src*="guide-widget.js"]');
 const tripRef = me?.dataset.trip || "./trips/nanyang.json";
+const audioDir = me?.dataset.audio ?? "./audio/";
 const cfg = {
   trip: tripRef.startsWith("#") ? tripRef : new URL(tripRef, document.baseURI).href,
   worker: resolveApiBase({
@@ -27,7 +30,9 @@ const cfg = {
     hostname: location.hostname,
   }),
   sw: me?.dataset.sw,
+  audio: audioDir && new URL(audioDir, document.baseURI).href,
 };
+const recorded = cfg.audio ? createRecordedAudio(cfg.audio) : null;
 
 const ROBOT = `<svg class="tgw-robot" viewBox="0 0 48 48" aria-hidden="true">
   <line x1="24" y1="4.5" x2="24" y2="11" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
@@ -176,11 +181,16 @@ async function askAI(prompt) {
 }
 
 // 播一段語音：id 是按鈕狀態用的鍵（訊息 id，或頂部大按鈕的 "intro"）；同一個再按一次＝停止，準備中連點不理。
-// 已快取的音訊在點擊當下同步開播（iOS 才不會擋）；沒快取才打 /api/tts，拿到後存起來給重聽用
-function say(id, text) {
+// 已快取的音訊在點擊當下同步開播（iOS 才不會擋）；沒快取才打 /api/tts，拿到後存起來給重聽用。
+// audio 是預錄音檔網址：聲線是錄音用的 Kore 時直接播它、不打 /api/tts；播不出來就記成壞檔，改用同一段稿子即時合成
+const canRecord = (audio) => Boolean(audio && recorded?.usable(audio) && S.voice === RECORDED_VOICE);
+function say(id, text, audio) {
   if (S.loading === id) return;
   if (S.playing === id) return stop();
   stop();
+  if (canRecord(audio)) {
+    return play(id, { url: audio, model: "recorded" }, RECORDED_VOICE, () => { recorded.forget(audio); say(id, text); });
+  }
   const voice = S.voice, key = speechKey(text, voice);
   const hit = speech.get(key);
   if (hit) return play(id, hit, voice);
@@ -198,12 +208,13 @@ function say(id, text) {
   });
 }
 
-function play(id, a, voice) {
+function play(id, a, voice, onFail) {
   S.playing = id;
   root.dataset.ttsModel = a.model;
   root.dataset.ttsVoice = voice;
   sync();
-  playUrl(a.url, { onEnd: () => { if (S.playing === id) { S.playing = null; sync(); } } }).then((ok) => {
+  const onError = onFail && (() => { if (S.playing !== id) return; S.playing = null; onFail(); });
+  playUrl(a.url, { onEnd: () => { if (S.playing === id) { S.playing = null; sync(); } }, onError }).then((ok) => {
     if (ok || S.playing !== id) return;
     S.playing = null;
     note("瀏覽器擋下自動播放，按一下 🔊 就會出聲。", true);
@@ -217,7 +228,8 @@ function stop() {
   sync();
 }
 
-// 頂部大按鈕：AI 依附近景點資料生口播稿 → 轉語音播放，稿子同時出現在對話裡
+// 頂部大按鈕：有預錄音檔就直接秒播（稿子＝錄音用的 poiScript，出現在對話裡）；
+// 沒有才走 AI 依附近景點資料生口播稿 → 轉語音播放，稿子同時出現在對話裡
 async function intro() {
   if (S.loading === "intro") return;
   if (S.playing === "intro") return stop();
@@ -225,6 +237,18 @@ async function intro() {
   if (!poi) return;
   stop();
   let m = S.intros.get(poi.id);
+  if (!m && recorded && S.voice === RECORDED_VOICE) {
+    S.loading = "intro";
+    sync();
+    const audio = await recorded.find(S.data.trip.id, poi);
+    if (S.loading !== "intro") return;
+    S.loading = null;
+    if (audio) {
+      m = { id: `r-${poi.id}-${Date.now()}`, role: "bot", title: `介紹：${poi.name}`, text: poiScript(poi), audio };
+      S.intros.set(poi.id, m);
+      pushMsg(m);
+    }
+  }
   if (!m) {
     S.loading = "intro";
     sync();
@@ -236,7 +260,7 @@ async function intro() {
     m = { id: `i-${poi.id}-${Date.now()}`, role: "bot", title: `介紹：${poi.name}`, text };
     if (ai) { S.intros.set(poi.id, m); pushMsg(m); }
   }
-  say("intro", m.text);
+  say("intro", m.text, m.audio);
 }
 
 /* ── 對話紀錄 ───────────────────────── */
@@ -391,8 +415,9 @@ panel.addEventListener("click", (e) => {
   if (!p || p.disabled) return;
   const m = loadChat().find((x) => x.id === p.dataset.play);
   if (!m) return;
-  if (!speech.has(speechKey(m.text))) unlockAudio(); // 沒快取要等網路：先解鎖；有快取 say() 會在這次點擊裡直接開播
-  say(m.id, m.text);
+  // 沒快取要等網路：先解鎖；有快取或預錄檔 say() 會在這次點擊裡直接開播
+  if (!canRecord(m.audio) && !speech.has(speechKey(m.text))) unlockAudio();
+  say(m.id, m.text, m.audio);
 });
 const autoIn = $(".tgw-auto-in"), voiceSel = $(".tgw-voice");
 autoIn.checked = S.auto;

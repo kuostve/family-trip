@@ -12,7 +12,7 @@ export const VOICES = [
 export const pickVoice = (v) => (VOICES.some((x) => x.id === v) ? v : VOICE);
 
 let player = null;
-let endCb = null;
+let cur = null; // 目前這段的回呼 { onEnd, onError }
 let silentUrl = null;
 
 // 60ms 的無聲 WAV（真的有取樣點；0 長度的 WAV 在 iOS 會被當成壞檔，解不了鎖）
@@ -29,19 +29,19 @@ function silentWav(ms = 60, rate = 8000) {
 }
 
 // 結束／錯誤事件只認「目前這段」：換音源後晚到的舊事件（ended 已重設、error 已清空）一律不理，
-// 不然會把剛開始播的新段落誤判成播完
-function done() {
-  const cb = endCb;
-  endCb = null;
-  if (cb) cb();
+// 不然會把剛開始播的新段落誤判成播完。音檔壞掉（error）時有給 onError 就叫 onError，沒給就當播完
+function done(kind) {
+  const c = cur;
+  cur = null;
+  if (c) (kind === "error" && c.onError ? c.onError : c.onEnd)();
 }
 
 function getPlayer() {
   if (!player) {
     player = new Audio();
     player.preload = "auto";
-    player.addEventListener("ended", () => { if (player.ended) done(); });
-    player.addEventListener("error", () => { if (player.error) done(); });
+    player.addEventListener("ended", () => { if (player.ended) done("end"); });
+    player.addEventListener("error", () => { if (player.error) done("error"); });
   }
   return player;
 }
@@ -49,14 +49,14 @@ function getPlayer() {
 // 在 click／submit 事件裡同步呼叫，替之後的非同步播放「解鎖」；正在播就不打斷
 export function unlockAudio() {
   const p = getPlayer();
-  if (endCb) return;
+  if (cur) return;
   silentUrl ||= URL.createObjectURL(new Blob([silentWav()], { type: "audio/wav" }));
   p.src = silentUrl;
   p.play()?.catch?.(() => {});
 }
 
 export function stopSpeaking() {
-  endCb = null;
+  cur = null;
   if (player) player.pause();
 }
 
@@ -109,16 +109,54 @@ export function createSpeechCache(fetcher, { max = 40, createUrl = (b) => URL.cr
 }
 
 /**
- * 播一段已快取的音訊（Blob URL）。要在點擊當下同步呼叫才不會被 iOS 擋。
+ * 播一段音訊（快取的 Blob URL 或預錄音檔網址）。要在點擊當下同步呼叫才不會被 iOS 擋。
+ * onError：音檔本身壞掉或讀不到（不是被瀏覽器擋自動播放）時叫，給呼叫端退回即時合成
  * @returns {Promise<boolean>} 有真的開始播才回 true
  */
-export function playUrl(url, { onEnd } = {}) {
+export function playUrl(url, { onEnd = () => {}, onError } = {}) {
   const p = getPlayer();
-  endCb = null;
+  cur = null;
   p.src = url;
-  const cb = (endCb = onEnd || (() => {}));
-  return Promise.resolve(p.play()).then(() => true, () => {
-    if (endCb === cb) endCb = null;
+  const c = (cur = { onEnd, onError });
+  return Promise.resolve(p.play()).then(() => true, (e) => {
+    if (cur !== c) return false;
+    cur = null;
+    if (onError && e?.name !== "NotAllowedError") onError();
     return false;
   });
+}
+
+/* ── 預錄導覽音檔：有錄好的就秒播，完全不打 /api/tts ──────────
+   放在 audio/<旅程 id>/<景點 id>.m4a（scripts/build-audio.mjs 用 Kore 錄 poiScript 稿）；
+   景點 JSON 可用 audio 欄位指定別的檔名（例 "sg-maxwell.mp3"，相對 audio/<旅程 id>/）。
+   base 用頁面相對網址解析，GitHub Pages 子路徑（/family-trip/planner/）也對得上 */
+export const RECORDED_VOICE = "Kore";
+
+export function recordedUrl(base, tripId, poi) {
+  const dir = new URL(`${encodeURIComponent(tripId)}/`, base);
+  return new URL(poi.audio || `${encodeURIComponent(poi.id)}.m4a`, dir).href;
+}
+
+// HEAD 一下：200 而且是音訊才算有（GitHub Pages 找不到回 404 HTML）；3 秒沒回當作沒有
+export async function probeAudio(url) {
+  const r = await fetch(url, { method: "HEAD", cache: "no-cache", signal: AbortSignal.timeout?.(3000) });
+  return r.ok && /^audio\//.test(r.headers.get("content-type") || "audio/");
+}
+
+/**
+ * find(tripId, poi) → 有預錄檔回網址，沒有回 null。同一個網址只問一次（網路斷掉不記，下次再問）；
+ * forget(url)：播放失敗的檔記成壞的，之後改走即時合成；usable(url)：沒被記成壞的
+ */
+export function createRecordedAudio(base, { probe = probeAudio } = {}) {
+  const known = new Map();
+  const bad = new Set();
+  function find(tripId, poi) {
+    const url = recordedUrl(base, tripId, poi);
+    if (bad.has(url)) return Promise.resolve(null);
+    if (!known.has(url)) {
+      known.set(url, Promise.resolve().then(() => probe(url)).catch(() => { known.delete(url); return false; }));
+    }
+    return known.get(url).then((ok) => (ok && !bad.has(url) ? url : null));
+  }
+  return { find, forget: (url) => bad.add(url), usable: (url) => !bad.has(url) };
 }
