@@ -168,6 +168,160 @@
       "sec": 24.6,
       "bytes": 157673,
       "at": "2026-12-12T08:09:27.126Z"
+    },
+    "jb-huamui": {
+      "sha": "d3edb4a6cf49",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 26.6,
+      "bytes": 169128,
+      "at": "2026-12-13T08:05:55.918Z"
+    },
+    "jb-hiapjoo": {
+      "sha": "324ac1ff79aa",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 27.7,
+      "bytes": 176378,
+      "at": "2026-12-13T08:06:15.569Z"
+    },
+    "jb-meldrum": {
+      "sha": "244efc9a12ea",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 29.5,
+      "bytes": 188246,
+      "at": "2026-12-13T08:06:35.822Z"
+    },
+    "jb-pasarkarat": {
+      "sha": "2e5862602541",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 26.9,
+      "bytes": 172814,
+      "at": "2026-12-13T08:06:55.521Z"
+    },
+    "jb-tanhioknee": {
+      "sha": "033a600b0c03",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 26.6,
+      "bytes": 170776,
+      "at": "2026-12-13T08:07:15.694Z"
+    },
+    "jb-temple": {
+      "sha": "a353007447fb",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 27.7,
+      "bytes": 176739,
+      "at": "2026-12-13T08:07:35.891Z"
+    },
+    "jb-mosque": {
+      "sha": "2b86384f49e0",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 29.3,
+      "bytes": 187691,
+      "at": "2026-12-13T08:07:55.834Z"
+    },
+    "jb-istana": {
+      "sha": "c1637e3ac4fd",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 24.4,
+      "bytes": 155202,
+      "at": "2026-12-13T08:08:15.357Z"
+    },
+    "jb-jbzoo": {
+      "sha": "8a2066fa47e3",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 26.3,
+      "bytes": 169412,
+      "at": "2026-12-13T08:08:38.539Z"
+    },
+    "jb-heritagemuseum": {
+      "sha": "8eb14738db04",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 21.9,
+      "bytes": 138130,
+      "at": "2026-12-13T08:08:57.284Z"
+    },
+    "jb-danga": {
+      "sha": "93a0dec14ff5",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 24.7,
+      "bytes": 159713,
+      "at": "2026-12-13T08:09:14.950Z"
+    },
+    "jb-midvalley": {
+      "sha": "a7811e1f068e",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 25.1,
+      "bytes": 161503,
+      "at": "2026-12-13T08:09:38.048Z"
+    },
+    "jb-legoland": {
+      "sha": "71abf7abd614",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 24.7,
+      "bytes": 159816,
+      "at": "2026-12-13T08:09:57.754Z"
+    },
+    "jb-jpo": {
+      "sha": "9bfac7902338",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 25.8,
+      "bytes": 164647,
+      "at": "2026-12-13T08:10:15.610Z"
+    },
+    "jb-sutera": {
+      "sha": "e55d9fbcfe9e",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 24.3,
+      "bytes": 152359,
+      "at": "2026-12-13T08:10:38.056Z"
+    },
+    "jb-stulang": {
+      "sha": "b72211618bc8",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 25.8,
+      "bytes": 164632,
+      "at": "2026-12-13T08:10:55.708Z"
+    },
+    "jb-legend": {
+      "sha": "e278142d0ddf",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 22.5,
+      "bytes": 141523,
+      "at": "2026-12-13T08:11:17.407Z"
+    },
+    "desaru-hr": {
+      "sha": "c9806e307b37",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 25.9,
+      "bytes": 165092,
+      "at": "2026-12-13T08:11:35.511Z"
+    },
+    "desaru-roxity": {
+      "sha": "138ebe6a462b",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 22.9,
+      "bytes": 143872,
+      "at": "2026-12-13T08:11:57.587Z"
+    },
+    "desaru-waterpark": {
+      "sha": "88f54dc1b814",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 26,
+      "bytes": 165600,
+      "at": "2026-12-13T08:12:18.684Z"
+    },
+    "desaru-riverside": {
+      "sha": "6fddb07e984b",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 24.5,
+      "bytes": 158115,
+      "at": "2026-12-13T08:12:37.557Z"
+    },
+    "desaru-beach": {
+      "sha": "b6a65aa21c28",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 26.1,
+      "bytes": 166483,
+      "at": "2026-12-13T08:12:58.373Z"
     }
   },
   "voice": "Kore"
