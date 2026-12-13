@@ -1,0 +1,174 @@
+{
+  "trip": "nanyang",
+  "items": {
+    "sg-maxwell": {
+      "sha": "aefce6f229d3",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 30.7,
+      "bytes": 195134,
+      "at": "2026-12-12T08:01:44.478Z"
+    },
+    "sg-yakun": {
+      "sha": "227a6755792b",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 26.9,
+      "bytes": 171495,
+      "at": "2026-12-12T08:02:03.823Z"
+    },
+    "sg-amoy": {
+      "sha": "f1e6092982b3",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 27.6,
+      "bytes": 175765,
+      "at": "2026-12-12T08:02:23.918Z"
+    },
+    "sg-annsiang": {
+      "sha": "315abad7c573",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 26.6,
+      "bytes": 170146,
+      "at": "2026-12-12T08:02:43.778Z"
+    },
+    "sg-pinnacle": {
+      "sha": "befa6a6b288a",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 24.5,
+      "bytes": 156966,
+      "at": "2026-12-12T08:03:03.562Z"
+    },
+    "sg-tiongbahru": {
+      "sha": "cb57a574ae9d",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 25.3,
+      "bytes": 162351,
+      "at": "2026-12-12T08:03:23.536Z"
+    },
+    "sg-keongsaik": {
+      "sha": "bb5360a220eb",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 23.7,
+      "bytes": 148024,
+      "at": "2026-12-12T08:03:43.172Z"
+    },
+    "sg-thianhock": {
+      "sha": "48ac2c826d72",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 29,
+      "bytes": 183197,
+      "at": "2026-12-12T08:04:04.314Z"
+    },
+    "sg-chinatown": {
+      "sha": "d1abe1b99575",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 27.9,
+      "bytes": 177519,
+      "at": "2026-12-12T08:04:23.942Z"
+    },
+    "sg-laupasat": {
+      "sha": "9e4a6ff0f548",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 28.1,
+      "bytes": 179738,
+      "at": "2026-12-12T08:04:44.016Z"
+    },
+    "sg-merlion": {
+      "sha": "c276c96f7c22",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 27.7,
+      "bytes": 178818,
+      "at": "2026-12-12T08:05:03.869Z"
+    },
+    "sg-nationalgallery": {
+      "sha": "004cd6a43c00",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 22.7,
+      "bytes": 142390,
+      "at": "2026-12-12T08:05:26.310Z"
+    },
+    "sg-hajilane": {
+      "sha": "3dcfe6925358",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 30.2,
+      "bytes": 192677,
+      "at": "2026-12-12T08:05:47.905Z"
+    },
+    "sg-mustafa": {
+      "sha": "d459bfc5d31e",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 27,
+      "bytes": 172689,
+      "at": "2026-12-12T08:06:03.394Z"
+    },
+    "sg-artscience": {
+      "sha": "0df43e237f74",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 26.4,
+      "bytes": 169059,
+      "at": "2026-12-12T08:06:26.599Z"
+    },
+    "sg-gardens": {
+      "sha": "108291a6aefe",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 27.8,
+      "bytes": 178104,
+      "at": "2026-12-12T08:06:47.213Z"
+    },
+    "sg-supertree": {
+      "sha": "1b6b361fad77",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 26.1,
+      "bytes": 167307,
+      "at": "2026-12-12T08:07:03.738Z"
+    },
+    "sg-spectra": {
+      "sha": "dcc8a2d9b6db",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 27.9,
+      "bytes": 178555,
+      "at": "2026-12-12T08:07:26.903Z"
+    },
+    "sg-jewel": {
+      "sha": "eadfb19e2c62",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 26.9,
+      "bytes": 172141,
+      "at": "2026-12-12T08:07:47.305Z"
+    },
+    "sg-rivercruise": {
+      "sha": "e958d73b09a1",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 25,
+      "bytes": 159926,
+      "at": "2026-12-12T08:08:06.684Z"
+    },
+    "sg-nightsafari": {
+      "sha": "a511cf8e2932",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 26.8,
+      "bytes": 171244,
+      "at": "2026-12-12T08:08:26.661Z"
+    },
+    "jb-paradigm": {
+      "sha": "513e30c80328",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 21.3,
+      "bytes": 133012,
+      "at": "2026-12-12T08:08:45.513Z"
+    },
+    "jb-sengkee": {
+      "sha": "233ccb15b1a3",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 26.8,
+      "bytes": 170312,
+      "at": "2026-12-12T08:09:04.080Z"
+    },
+    "jb-woonkiang": {
+      "sha": "f921373e8466",
+      "model": "gemini-3.8-flash-tts",
+      "sec": 24.6,
+      "bytes": 157673,
+      "at": "2026-12-12T08:09:27.126Z"
+    }
+  },
+  "voice": "Kore"
+}
