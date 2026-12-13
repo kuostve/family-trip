@@ -13,7 +13,7 @@
 import { sortByDistance } from "../js/geo.js";
 import { validateTrip } from "../js/schema.js";
 import { buildGuidePrompt, buildIntroPrompt, searchPois, stripOpener } from "../js/prompt.js";
-import { nearestPoi, nearLabel, poiScript } from "../js/guide.js";
+import { nearestPoi, nearLabel, poiScript, autoIntroLog } from "../js/guide.js";
 import { todayInTz, currentDay, currentParty, stayForDay } from "../js/trip.js";
 import { VOICES, pickVoice, unlockAudio, stopSpeaking, fetchSpeech, createSpeechCache, playUrl, RECORDED_VOICE, createRecordedAudio } from "../js/tts.js";
 import { listenOnce } from "../js/speech-input.js";
@@ -168,6 +168,7 @@ function promptCtx(q) {
 }
 
 /* ── AI 與語音 ───────────────────────── */
+const offline = (e) => /fetch|network|failed/i.test(e?.message || ""); // Chrome「Failed to fetch」、iOS Safari「Load failed」
 async function askAI(prompt) {
   const r = await fetch(`${cfg.worker}/api/chat`, {
     method: "POST",
@@ -203,7 +204,7 @@ function say(id, text, audio) {
   }, (e) => {
     if (S.loading !== id) return;
     S.loading = null;
-    note(`語音暫時出不來：${e.message}`, true);
+    note(`語音暫時出不來：${offline(e) ? "網路不通，有訊號再按一次" : e.message}`, true);
     sync();
   });
 }
@@ -327,7 +328,7 @@ async function ask(q) {
   renderChat();
   let reply, err = false;
   try { reply = await askAI(buildGuidePrompt(ctx, q)); }
-  catch (e) { reply = /fetch|network|Failed/i.test(e.message) ? "導遊暫時連不上線（後端沒開或網路不通），晚點再問我。" : e.message; err = true; }
+  catch (e) { reply = offline(e) ? "導遊暫時連不上線（後端沒開或網路不通），晚點再問我。" : e.message; err = true; }
   S.sending = false;
   const id = `a-${Date.now()}`;
   pushMsg({ id, role: "bot", text: reply, err });
@@ -368,7 +369,7 @@ function showBubble() {
   bubble.hidden = !S.data || !panel.hidden || localStorage.getItem(bubbleOffKey) === todayInTz(S.data.trip.tz);
 }
 
-let autoIntroFor = sessionStorage.getItem("tgw-auto-intro") || "";
+const autoIntro = autoIntroLog(sessionStorage);
 async function openPanel() {
   if (S.auto) unlockAudio(); // 點機器人當下先解鎖音訊，定位完自動開講才不會被擋
   panel.hidden = false;
@@ -381,10 +382,9 @@ async function openPanel() {
   renderChat();
   sync();
   if (!S.locating) await locate();
-  // 每個景點每次瀏覽只自動開講一次，之後要聽再按大按鈕；自動語音關掉時只定位、不開講
-  if (S.auto && !panel.hidden && S.nearest && autoIntroFor !== S.nearest.id && !S.playing && !S.loading) {
-    autoIntroFor = S.nearest.id;
-    sessionStorage.setItem("tgw-auto-intro", autoIntroFor);
+  // 每個景點每次瀏覽只自動開講一次（GPS 在相近兩點間跳也不重講），之後要聽再按大按鈕；自動語音關掉時只定位、不開講
+  if (S.auto && !panel.hidden && S.nearest && !autoIntro.has(S.nearest.id) && !S.playing && !S.loading) {
+    autoIntro.add(S.nearest.id);
     intro();
   }
 }
@@ -425,7 +425,9 @@ voiceSel.value = S.voice;
 autoIn.addEventListener("change", () => {
   S.auto = autoIn.checked;
   localStorage.setItem("tgw-autospeak", S.auto ? "1" : "0");
-  if (!S.auto) stop();
+  // 打開時趁這次點擊解鎖音訊：關著點開導遊（沒解鎖）再打開，之後 🎤 問的回答才不會被 iOS Safari 擋
+  if (S.auto) unlockAudio();
+  else stop();
   sync();
 });
 voiceSel.addEventListener("change", () => {
@@ -496,7 +498,12 @@ async function boot() {
   dodge();
   if (!panel.hidden) openPanel(); // 資料還沒到就被點開的情況
   if (cfg.sw && "serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register(new URL(cfg.sw, document.baseURI)).catch(() => {});
+    // 註冊好就請 SW 照 audio/<旅程>/manifest.json 背景預抓預錄音檔，沒聽過的景點離線也能秒播
+    const manifest = cfg.audio && new URL(`${encodeURIComponent(S.data.trip.id)}/manifest.json`, cfg.audio).href;
+    navigator.serviceWorker.register(new URL(cfg.sw, document.baseURI))
+      .then(() => navigator.serviceWorker.ready)
+      .then((r) => { if (manifest) r.active?.postMessage({ type: "warm-audio", manifest }); })
+      .catch(() => {});
   }
 }
 

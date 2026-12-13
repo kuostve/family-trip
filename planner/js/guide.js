@@ -13,6 +13,22 @@ function trimEnd(s) {
   return String(s).replace(/[。．.！!？?\s]+$/, "");
 }
 
+// 自動開講紀錄（存 sessionStorage）：記下這次瀏覽講過的所有景點，GPS 在兩個相近景點之間跳來跳去也不重講。
+// 舊版只存一個 id 的值照樣認得；storage 寫不進去時只記在記憶體
+export function autoIntroLog(storage, key = "tgw-auto-intro") {
+  const raw = storage.getItem(key) || "";
+  let ids;
+  try { ids = JSON.parse(raw || "[]"); } catch { ids = /^[\w-]+$/.test(raw) ? [raw] : []; }
+  const seen = new Set((Array.isArray(ids) ? ids : []).filter(Boolean));
+  return {
+    has: (id) => seen.has(id),
+    add(id) {
+      seen.add(id);
+      try { storage.setItem(key, JSON.stringify([...seen])); } catch {}
+    },
+  };
+}
+
 // AI 連不上時的備援口播稿（只拿去轉語音，不顯示在畫面上）
 export function poiScript(poi) {
   const parts = [`我們現在在${poi.name}附近。`];
