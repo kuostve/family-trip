@@ -322,6 +322,55 @@
       "sec": 26.1,
       "bytes": 166483,
       "at": "2026-12-13T08:12:58.373Z"
+    },
+    "desaru-penawar": {
+      "sha": "71dc73e2ef88",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 27.2,
+      "bytes": 173846,
+      "at": "2026-12-14T08:09:19.694Z"
+    },
+    "desaru-fruitfarm": {
+      "sha": "3a2480010a28",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 25.1,
+      "bytes": 160378,
+      "at": "2026-12-14T08:09:39.405Z"
+    },
+    "desaru-firefly": {
+      "sha": "21389d8e38ab",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 23.3,
+      "bytes": 145203,
+      "at": "2026-12-14T08:09:59.265Z"
+    },
+    "desaru-tanjungbalau": {
+      "sha": "380e93886f60",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 24.5,
+      "bytes": 157795,
+      "at": "2026-12-14T08:10:19.386Z"
+    },
+    "desaru-ostrich": {
+      "sha": "0d9cf4c1259e",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 23.6,
+      "bytes": 147733,
+      "at": "2026-12-14T08:10:39.242Z"
+    },
+    "desaru-lompat": {
+      "sha": "08d84ae36e47",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 21.6,
+      "bytes": 136123,
+      "at": "2026-12-14T08:10:59.158Z"
+    },
+    "desaru-batulayar": {
+      "sha": "dac8ab82af46",
+      "model": "gemini-3.8-flash-lite-tts",
+      "sec": 24.9,
+      "bytes": 159433,
+      "at": "2026-12-14T08:11:19.207Z"
     }
   },
   "voice": "Kore"
