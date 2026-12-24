@@ -60,6 +60,12 @@ export function stopSpeaking() {
   if (player) player.pause();
 }
 
+// 失敗的 Error 帶診斷屬性，外掛靠它分類（離線、限流、飯店 Wi-Fi 登入頁），message 文案不變：
+//   非 2xx：status（HTTP 狀態碼）、retryAfter（Retry-After 的秒數，沒有或不是數字就 undefined）、code（JSON body 的 code）
+//   2xx 但不是音訊（飯店登入頁回 HTML）：status（200）、contentType（實際的 Content-Type 字串）
+//   fetch 本身丟的錯（斷網的 TypeError）不包裝，原樣丟出去
+const speechError = (message, props) => Object.assign(new Error(message), props);
+
 export async function fetchSpeech(text, { base = "", voice = VOICE } = {}) {
   const r = await fetch(`${base}/api/tts`, {
     method: "POST",
@@ -67,11 +73,18 @@ export async function fetchSpeech(text, { base = "", voice = VOICE } = {}) {
     body: JSON.stringify({ text: String(text).slice(0, 2000), voice: pickVoice(voice) }),
   });
   if (!r.ok) {
-    const d = await r.json().catch(() => ({}));
-    throw new Error(d.error || `語音服務回 ${r.status}`);
+    const d = (await r.json().catch(() => null)) || {};
+    const ra = (r.headers.get("Retry-After") || "").trim();
+    throw speechError(d.error || `語音服務回 ${r.status}`, {
+      status: r.status,
+      retryAfter: ra && Number.isFinite(Number(ra)) ? Number(ra) : undefined,
+      code: d.code,
+    });
   }
   const blob = await r.blob();
-  if (!blob.size || !/^audio\//.test(blob.type || "audio/wav")) throw new Error("語音格式不對");
+  if (!blob.size || !/^audio\//.test(blob.type || "audio/wav")) {
+    throw speechError("語音格式不對", { status: r.status, contentType: r.headers.get("Content-Type") || blob.type || "" });
+  }
   return { blob, model: r.headers.get("X-TTS-Model") || r.headers.get("X-TTS-Engine") || "" };
 }
 
@@ -132,9 +145,35 @@ export function playUrl(url, { onEnd = () => {}, onError } = {}) {
    base 用頁面相對網址解析，GitHub Pages 子路徑（/family-trip/planner/）也對得上 */
 export const RECORDED_VOICE = "Kore";
 
-export function recordedUrl(base, tripId, poi) {
+// sha（選填，manifest 裡 items[id].sha）：有就在網址加 ?v=<前 8 碼>。重錄後 sha 變、網址跟著變，
+// SW 與瀏覽器的快取不會誤拿舊版；沒給就維持舊網址。sw.js 的 warm 預抓用同一規則（要改兩邊一起改）
+export function recordedUrl(base, tripId, poi, sha) {
   const dir = new URL(`${encodeURIComponent(tripId)}/`, base);
-  return new URL(poi.audio || `${encodeURIComponent(poi.id)}.m4a`, dir).href;
+  const u = new URL(poi.audio || `${encodeURIComponent(poi.id)}.m4a`, dir);
+  if (sha) u.searchParams.set("v", String(sha).slice(0, 8));
+  return u.href;
+}
+
+// 讀 audio/<旅程>/manifest.json，回 { 景點 id: sha 前 8 碼 }（沒有 sha 的項目不列）。結果放記憶體，同一網址只讀一次
+// （同時多人問共用同一個請求）。讀不到、逾時、不是 JSON 都回 {}、不丟錯，且不記住失敗，下次再問會重讀
+const versionJobs = new Map();
+export function loadAudioVersions(manifestUrl, fetchFn = fetch) {
+  if (!versionJobs.has(manifestUrl)) {
+    const job = Promise.resolve()
+      .then(() => fetchFn(manifestUrl, { signal: AbortSignal.timeout?.(3000) }))
+      .then((r) => {
+        if (!r.ok) throw new Error(`manifest 回 ${r.status}`);
+        return r.json();
+      })
+      .then((m) => {
+        const out = {};
+        for (const [id, it] of Object.entries(m?.items || {})) if (it?.sha) out[id] = String(it.sha).slice(0, 8);
+        return out;
+      })
+      .catch(() => { versionJobs.delete(manifestUrl); return {}; });
+    versionJobs.set(manifestUrl, job);
+  }
+  return versionJobs.get(manifestUrl);
 }
 
 // HEAD 一下：200 而且是音訊才算有（GitHub Pages 找不到回 404 HTML）；3 秒沒回當作沒有
@@ -146,13 +185,20 @@ export async function probeAudio(url) {
 /**
  * find(tripId, poi) → 有預錄檔回網址，沒有回 null。同一個網址只問一次（網路斷掉不記，下次再問）；
  * forget(url)：播放失敗的檔記成壞的，之後改走即時合成；usable(url)：沒被記成壞的
+ * versions（選填）：(tripId) => Promise<{ 景點 id: sha8 }>，有就用帶 ?v= 的網址探測與回傳（快取鍵跟 SW 預抓的一致）；
+ * 它丟錯或沒有這個景點就用不帶 ?v= 的網址。不給就是舊行為
  */
-export function createRecordedAudio(base, { probe = probeAudio } = {}) {
+export function createRecordedAudio(base, { probe = probeAudio, versions } = {}) {
   const known = new Map();
   const bad = new Set();
-  function find(tripId, poi) {
-    const url = recordedUrl(base, tripId, poi);
-    if (bad.has(url)) return Promise.resolve(null);
+  async function urlFor(tripId, poi) {
+    if (!versions) return recordedUrl(base, tripId, poi);
+    const v = await Promise.resolve().then(() => versions(tripId)).catch(() => null);
+    return recordedUrl(base, tripId, poi, v?.[poi.id]);
+  }
+  async function find(tripId, poi) {
+    const url = await urlFor(tripId, poi);
+    if (bad.has(url)) return null;
     if (!known.has(url)) {
       known.set(url, Promise.resolve().then(() => probe(url)).catch(() => { known.delete(url); return false; }));
     }

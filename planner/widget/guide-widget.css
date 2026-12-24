@@ -262,6 +262,67 @@
 .tgw-intro:disabled { opacity: .5; cursor: default; }
 .tgw-intro.tgw-on { background: var(--tgw-peach); }
 
+/* ── v2：中心點提示、選區域、六類切換、附近清單、網路橫幅、離線包進度 ──────── */
+.tgw-center { margin: 4px 2px 0; font-size: 13px; font-weight: 700; color: var(--tgw-ink); overflow-wrap: anywhere; }
+.tgw-area { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 13px; }
+.tgw-area-lbl { flex: none; font-weight: 700; }
+.tgw-area-sel {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 2px 28px 2px 10px;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 999px;
+  background: var(--tgw-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%233E3A39' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center;
+  font-size: 16px; /* 16px 以上 iOS 點開不會自動放大 */
+  line-height: 1.2;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+.tgw-net { margin: 0 0 10px; padding: 8px 10px; border: 2px solid var(--tgw-ink); border-radius: 12px; background: var(--tgw-accent); font-size: 13.5px; line-height: 1.5; font-weight: 700; overflow-wrap: anywhere; }
+.tgw-net[data-kind="captive"],
+.tgw-net[data-kind="rate-day"] { background: var(--tgw-peach); }
+.tgw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+.tgw-chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 999px;
+  background: var(--tgw-card);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.tgw-chip[aria-pressed="true"] { background: var(--tgw-blue); box-shadow: 0 2px 0 var(--tgw-ink); }
+.tgw-nearby { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tgw-nearby:empty { display: none; }
+.tgw-nb-item { margin: 0; padding: 0; }
+.tgw-nb-btn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 2px solid var(--tgw-ink);
+  border-radius: 12px;
+  background: var(--tgw-card);
+  text-align: left;
+}
+.tgw-nb-btn:disabled { opacity: .6; cursor: progress; }
+.tgw-nb-name { flex: 1 1 100%; font-size: 15px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.tgw-nb-dist,
+.tgw-nb-walk { font-size: 12.5px; color: var(--tgw-muted); }
+.tgw-badge { margin-left: auto; padding: 1px 8px; border: 2px solid var(--tgw-ink); border-radius: 999px; background: var(--tgw-paper); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.tgw-badge[data-open="open"] { background: var(--tgw-green); }
+.tgw-badge[data-open="closed"] { background: var(--tgw-peach); }
+.tgw-list-note { margin: 6px 2px 0; font-size: 12.5px; line-height: 1.45; color: var(--tgw-muted); }
+.tgw-list-note:empty { display: none; }
+.tgw-date-note { margin: 4px 2px 0; font-size: 12.5px; line-height: 1.45; color: var(--tgw-muted); overflow-wrap: anywhere; }
+.tgw-pack { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.45; color: var(--tgw-muted); }
+
 /* ── 對話 ───────────────────────────── */
 .tgw-log { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 0; padding: 2px; }
 .tgw-hint { margin: 0; font-size: 13px; line-height: 1.55; color: var(--tgw-muted); }
@@ -269,6 +330,7 @@
 .tgw-msg-me { align-self: flex-end; background: var(--tgw-blue); border-radius: 14px 14px 4px 14px; }
 .tgw-msg-bot { align-self: flex-start; border-radius: 14px 14px 14px 4px; }
 .tgw-msg-err { border-style: dashed; color: var(--tgw-warn); }
+.tgw-msg-local { background: var(--tgw-paper); border-style: dashed; }
 .tgw-wait { opacity: .7; }
 .tgw-msg-txt { margin: 0; font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tgw-msg-title { margin: 0 0 2px; font-size: 13px; font-weight: 700; color: var(--tgw-muted); overflow-wrap: anywhere; }
