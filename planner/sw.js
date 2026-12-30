@@ -2,7 +2,7 @@
 // 行程 JSON（trips/*.json）也是網路優先，但只等 3 秒，逾時就拿快取並帶 x-tgw-from／x-tgw-cached-at 標頭，讓畫面標「離線資料」
 // 同一個網站（kuostve.github.io）可能有好幾頁各自註冊 SW，快取共用一個空間：快取名帶上 SW 所在路徑，換版只清自己的舊快取
 const SCOPE = new URL("./", self.location).pathname;
-const VERSION = "v13-35e9d6a96a"; // 1223 v2：行程 JSON 網路優先 3 秒逾時、音檔網址帶 ?v=、預抓進度與空間檢查；scripts/sync-pages.mjs 複製時會接上檔案指紋，內容一變就自動換版
+const VERSION = "v13-4e226f1d59"; // 1223 v2：行程 JSON 網路優先 3 秒逾時、音檔網址帶 ?v=、預抓進度與空間檢查；scripts/sync-pages.mjs 複製時會接上檔案指紋，內容一變就自動換版
 const CACHE = `${SCOPE}|tag-${VERSION}`;
 const AUDIO_CACHE = `${SCOPE}|tag-audio-v1`; // 音檔另外放，網站改版不用重抓；音檔換版靠網址的 ?v=（manifest 每支的 sha 前 8 碼），不用再改這個版號
 // scripts/sync-pages.mjs 會把這份清單換成實際複製過去的檔案（GitHub Pages 子路徑沒有 manifest、icons、其他旅程）
